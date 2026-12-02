@@ -1,0 +1,17 @@
+node_modules
+.env
+data
+*.pptx
+*.pdf
+*.ps1
+*.png
+*.html
+!public/*.html
+!public/**/*.html
+test
+scripts
+generate_*.js
+embed_*.js
+update_*.js
+DEMO_WALKTHROUGH_SCRIPT.md
+SUBMISSION_PORTAL_CONTENT.md

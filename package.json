@@ -5,7 +5,7 @@
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "test": "node --check server.js && node --check db.js && node --check tmsService.js"
+    "test": "node --check server.js && node --check db.js && node --check tmsService.js && node --check acousticValidator.js && node --check integrations/apiRouter.js && node --check integrations/liveApiClient.js && node --test test/prototype_verification.test.js"
   },
   "keywords": [
     "gemini-live",

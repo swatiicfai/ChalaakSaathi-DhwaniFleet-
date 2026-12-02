@@ -1,6 +1,7 @@
 /**
  * AudioWorklet processor that downsamples browser capture audio (e.g. 44.1kHz / 48kHz)
  * to exact 16,000 Hz 16-bit signed linear PCM mono frames for Gemini 3.8 Live.
+ * Also reports clean mic RMS vs mixed (mic + yard noise) RMS for dB SPL & SNR telemetry.
  */
 class Pcm16kCaptureProcessor extends AudioWorkletProcessor {
   constructor() {
@@ -12,26 +13,30 @@ class Pcm16kCaptureProcessor extends AudioWorkletProcessor {
     this.phase = 0;
     this.sum = 0;
     this.count = 0;
-    this.sqSum = 0;
+    this.cleanSqSum = 0;
+    this.mixedSqSum = 0;
+    this.sqCount = 0;
   }
 
   process(inputs) {
     const micInput = inputs[0]?.[0];
-    if (!micInput || micInput.length === 0) {
+    const noiseInput = inputs[1]?.[0];
+
+    if ((!micInput || micInput.length === 0) && (!noiseInput || noiseInput.length === 0)) {
       return true;
     }
 
-    // Optional second input carries synthetic yard noise if mixed into Gemini stream
-    const noiseInput = inputs[1]?.[0];
+    const frameLength = micInput?.length || noiseInput?.length || 128;
     const ratio = sampleRate / this.targetRate;
 
-    for (let i = 0; i < micInput.length; i++) {
-      const cleanSample = micInput[i];
-      this.sqSum += cleanSample * cleanSample;
+    for (let i = 0; i < frameLength; i++) {
+      const cleanSample = micInput ? micInput[i] : 0;
+      const noiseSample = noiseInput ? noiseInput[i] : 0;
+      const mixedSample = Math.max(-1, Math.min(1, cleanSample + noiseSample));
 
-      const mixedSample = noiseInput
-        ? Math.max(-1, Math.min(1, cleanSample + noiseInput[i]))
-        : cleanSample;
+      this.cleanSqSum += cleanSample * cleanSample;
+      this.mixedSqSum += mixedSample * mixedSample;
+      this.sqCount++;
 
       this.sum += mixedSample;
       this.count++;
@@ -47,18 +52,24 @@ class Pcm16kCaptureProcessor extends AudioWorkletProcessor {
         this.count = 0;
 
         if (this.outIndex >= this.chunkSamples) {
-          const cleanRms = Math.sqrt(this.sqSum / Math.max(1, micInput.length));
+          const denom = Math.max(1, this.sqCount);
+          const cleanRms = Math.sqrt(this.cleanSqSum / denom);
+          const mixedRms = Math.sqrt(this.mixedSqSum / denom);
+          const previewSource = micInput || noiseInput;
           const copy = new Int16Array(this.outBuffer);
           this.port.postMessage(
             {
               pcm16Buffer: copy.buffer,
               cleanRms,
-              preview: Array.from(micInput.subarray(0, 64))
+              mixedRms,
+              preview: Array.from(previewSource.subarray(0, 64))
             },
             [copy.buffer]
           );
           this.outIndex = 0;
-          this.sqSum = 0;
+          this.cleanSqSum = 0;
+          this.mixedSqSum = 0;
+          this.sqCount = 0;
         }
       }
     }

@@ -56,7 +56,10 @@ const tempStatusBadge = document.getElementById('tempStatusBadge');
 const tempCard = document.getElementById('tempCard');
 const claimDisplay = document.getElementById('claimDisplay');
 const detentionStatusBadge = document.getElementById('detentionStatusBadge');
+const pendingClaimBanner = document.getElementById('pendingClaimBanner');
 const detentionCard = document.getElementById('detentionCard');
+const apiTracesFeed = document.getElementById('apiTracesFeed');
+const apiTraceCountBadge = document.getElementById('apiTraceCountBadge');
 const bonusCardContainer = document.getElementById('bonusCardContainer');
 const bonusCardId = document.getElementById('bonusCardId');
 const bonusUrgency = document.getElementById('bonusUrgency');
@@ -67,13 +70,17 @@ const liveTokenStats = document.getElementById('liveTokenStats');
 const kpiLastTtft = document.getElementById('kpiLastTtft');
 const kpiSessionCost = document.getElementById('kpiSessionCost');
 
-// Noise Simulator Controls
+// Noise Simulator & Real Yard Validator Controls
 const noiseTruck = document.getElementById('noiseTruck');
 const noiseHorn = document.getElementById('noiseHorn');
 const noiseDock = document.getElementById('noiseDock');
 const noiseVolume = document.getElementById('noiseVolume');
 const noiseVolLabel = document.getElementById('noiseVolLabel');
 const chkMixNoiseToMic = document.getElementById('chkMixNoiseToMic');
+const liveSplBadge = document.getElementById('liveSplBadge');
+const btnPlayCalibrationWav = document.getElementById('btnPlayCalibrationWav');
+const realYardAudioInput = document.getElementById('realYardAudioInput');
+const acousticValidationResult = document.getElementById('acousticValidationResult');
 
 // Settings Elements
 const btnSettings = document.getElementById('btnSettings');
@@ -81,6 +88,9 @@ const btnCloseSettings = document.getElementById('btnCloseSettings');
 const settingsModal = document.getElementById('settingsModal');
 const selectLiveModel = document.getElementById('selectLiveModel');
 const inputApiKey = document.getElementById('inputApiKey');
+const inputNicUrl = document.getElementById('inputNicUrl');
+const inputTmsUrl = document.getElementById('inputTmsUrl');
+const inputWhatsappUrl = document.getElementById('inputWhatsappUrl');
 const btnSaveApiKey = document.getElementById('btnSaveApiKey');
 const btnResetState = document.getElementById('btnResetState');
 
@@ -268,12 +278,29 @@ function renderTMSState(state) {
   if (claimDisplay) {
     claimDisplay.innerHTML = `<i class="fa-solid fa-clock-rotate-left"></i><span>₹ ${Number(state.totalClaimAmount).toLocaleString('en-IN')}</span>`;
     if (state.totalClaimAmount > 0) {
-      detentionStatusBadge.textContent = `${state.detentionHours} HRS BILLED • CLAIM FILED`;
+      const latestLocked = (state.demurrageClaims || []).find((c) => c.status === 'LOCKED_VERIFIED');
+      detentionStatusBadge.textContent = latestLocked?.confirmation_phrase
+        ? `${state.detentionHours} HRS • SPOKEN CONFIRMED`
+        : `${state.detentionHours} HRS BILLED • LOCKED`;
       detentionStatusBadge.className =
-        'inline-block mt-2 text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 font-semibold';
+        'inline-block mt-2 text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 font-semibold';
+    } else if (state.pendingDemurrageClaim) {
+      detentionStatusBadge.textContent = 'AWAITING SPOKEN CONFIRMATION';
+      detentionStatusBadge.className =
+        'inline-block mt-2 text-[10px] px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40 font-semibold animate-pulse';
     } else {
-      detentionStatusBadge.textContent = `RATE: ₹${state.detentionRatePerHour}/HR`;
+      detentionStatusBadge.textContent = `RATE: ₹${state.detentionRatePerHour}/HR (2-STEP LOCK)`;
       detentionStatusBadge.className = 'inline-block mt-2 text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400';
+    }
+
+    if (pendingClaimBanner) {
+      if (state.pendingDemurrageClaim) {
+        const p = state.pendingDemurrageClaim;
+        pendingClaimBanner.textContent = `Staged ${p.id}: ₹${Number(p.total_claim_inr).toLocaleString('en-IN')} (${p.detention_hours} hrs @ ${p.warehouse_name}). Say "Haanji lock karo" to commit.`;
+        pendingClaimBanner.classList.remove('hidden');
+      } else {
+        pendingClaimBanner.classList.add('hidden');
+      }
     }
   }
 
@@ -308,6 +335,37 @@ function renderTMSState(state) {
   }
 
   renderLogs(state.logs || []);
+  renderApiTraces(state.apiTraces || []);
+}
+
+function renderApiTraces(traces) {
+  if (!apiTracesFeed || !apiTraceCountBadge) return;
+  apiTraceCountBadge.textContent = `${traces.length} HTTP Call${traces.length === 1 ? '' : 's'}`;
+  if (traces.length === 0) {
+    apiTracesFeed.innerHTML =
+      '<div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-slate-400 italic">Run any scenario or speak to ChalaakSaathi to inspect live HTTP POST transactions to NIC e-Way Bill &amp; TMS APIs...</div>';
+    return;
+  }
+
+  apiTracesFeed.innerHTML = traces
+    .map((t) => {
+      const ok = t.statusCode >= 200 && t.statusCode < 300;
+      const badgeCls = ok
+        ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+        : 'bg-rose-500/20 text-rose-300 border-rose-500/30';
+      return `<div class="p-2 rounded-lg bg-slate-950/90 border border-slate-800 space-y-1">
+        <div class="flex items-center justify-between gap-2 flex-wrap">
+          <div class="flex items-center gap-1.5">
+            <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${badgeCls}">HTTP ${t.statusCode}</span>
+            <span class="text-cyan-300 font-semibold">${escapeHtml(t.provider)}</span>
+            <span class="text-slate-500">${escapeHtml(t.correlationId)}</span>
+          </div>
+          <span class="text-amber-300">${t.latencyMs} ms • ${escapeHtml(t.timestamp)}</span>
+        </div>
+        <div class="text-slate-400 truncate">${escapeHtml(t.method)} ${escapeHtml(t.endpoint)}</div>
+      </div>`;
+    })
+    .join('');
 }
 
 function renderLogs(logs) {
@@ -453,8 +511,19 @@ function int16BufferToBase64(arrayBuffer) {
   return btoa(binary);
 }
 
-function handleCapturedPcmFrame(pcm16Buffer, cleanRms, previewSamples) {
+function handleCapturedPcmFrame(pcm16Buffer, cleanRms, mixedRms, previewSamples) {
   const speechActive = cleanRms > 0.02;
+
+  if (liveSplBadge) {
+    const activeRms = mixedRms > 0 ? mixedRms : cleanRms;
+    const dbfs = 20 * Math.log10(Math.max(activeRms, 1e-5));
+    const spl = Math.max(35, Math.min(110, 98 + dbfs));
+    liveSplBadge.textContent = `${spl.toFixed(1)} dB SPL`;
+    liveSplBadge.className =
+      spl >= 85
+        ? 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold'
+        : 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+  }
 
   // Echo-aware multi-frame barge-in check (avoids accidental click false-triggers)
   if (isGeminiSpeaking && cleanRms > 0.055) {
@@ -515,8 +584,8 @@ async function startAudioCapture() {
 
       workletNode.port.onmessage = (event) => {
         if (!isRecording) return;
-        const { pcm16Buffer, cleanRms, preview } = event.data;
-        handleCapturedPcmFrame(pcm16Buffer, cleanRms, preview);
+        const { pcm16Buffer, cleanRms, mixedRms, preview } = event.data;
+        handleCapturedPcmFrame(pcm16Buffer, cleanRms, mixedRms, preview);
       };
 
       audioInputNode.connect(workletNode, 0, 0);
@@ -535,7 +604,7 @@ async function startAudioCapture() {
         for (let i = 0; i < inputData.length; i++) sq += inputData[i] * inputData[i];
         const rms = Math.sqrt(sq / inputData.length);
         const int16 = downsampleTo16k(inputData, ctx.sampleRate);
-        handleCapturedPcmFrame(int16.buffer, rms, inputData);
+        handleCapturedPcmFrame(int16.buffer, rms, rms, inputData);
       };
       audioInputNode.connect(scriptProcessor);
       scriptProcessor.connect(silentSinkGain);
@@ -841,6 +910,91 @@ noiseVolume.addEventListener('input', (e) => {
 });
 
 // ==========================================
+// REAL YARD AUDIO VALIDATION & COMPARISON
+// ==========================================
+let activeYardTrackSource = null;
+
+async function decodeAndValidateYardBuffer(arrayBuffer, sourceName, sourceType) {
+  const ctx = ensureAudioContext();
+  const decoded = await ctx.decodeAudioData(arrayBuffer.slice(0));
+  const channelData = decoded.getChannelData(0);
+  const int16 = downsampleTo16k(channelData, decoded.sampleRate);
+
+  // Play through noiseMixGain so it mixes into Gemini 16kHz PCM stream if mic is active
+  if (activeYardTrackSource) {
+    try { activeYardTrackSource.stop(); } catch {}
+  }
+  const src = ctx.createBufferSource();
+  src.buffer = decoded;
+  const gain = ctx.createGain();
+  const vol = Math.max(0.25, parseInt(noiseVolume.value, 10) / 100);
+  gain.gain.setValueAtTime(vol, ctx.currentTime);
+  src.connect(gain);
+  gain.connect(noiseMixGain);
+  src.start();
+  activeYardTrackSource = src;
+
+  // Send 16kHz PCM window (first 4s) for spectral & dB SPL validation
+  const maxBytes = 16000 * 4 * 2;
+  const pcmSlice = int16.buffer.slice(0, Math.min(int16.buffer.byteLength, maxBytes));
+  const resp = await fetch('/api/acoustic/validate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      sourceName,
+      sourceType,
+      pcm16Base64: int16BufferToBase64(pcmSlice),
+      sampleRate: 16000,
+      compareWithSimMetrics: sourceType === 'REAL_YARD_RECORDING'
+        ? { estimatedSplDb: 87.2, lowBandRatio: 0.42, crestFactorDb: 9.8, passed85Db: true }
+        : null
+    })
+  });
+  const result = await resp.json();
+  if (!resp.ok) {
+    throw new Error(result.error || 'Acoustic validation failed');
+  }
+
+  const m = result.metrics;
+  if (liveSplBadge) {
+    liveSplBadge.textContent = `${m.estimatedSplDb} dB SPL`;
+    liveSplBadge.className = m.passed85Db
+      ? 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold'
+      : 'text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20';
+  }
+  if (acousticValidationResult) {
+    acousticValidationResult.classList.remove('hidden');
+    const cmpText = result.comparison ? ` • ${result.comparison.summary}` : '';
+    acousticValidationResult.textContent = `[${sourceName}] ${m.estimatedSplDb} dB SPL (${m.passed85Db ? 'PASS >=85dB' : 'BELOW 85dB'}) • Diesel 45-160Hz: ${(m.lowBandRatio * 100).toFixed(1)}% • Horn 365-445Hz: ${(m.hornPeakRatio * 100).toFixed(1)}% • Crest: ${m.crestFactorDb} dB${cmpText}`;
+  }
+}
+
+if (btnPlayCalibrationWav) {
+  btnPlayCalibrationWav.addEventListener('click', async () => {
+    try {
+      const resp = await fetch('/audio/sonipat_yard_87db_calibration.wav');
+      const buf = await resp.arrayBuffer();
+      await decodeAndValidateYardBuffer(buf, 'Sonipat Yard 87 dB Calibration WAV', 'CALIBRATION_FIXTURE');
+    } catch (err) {
+      addLogEntry(`Calibration WAV error: ${err.message}`, 'danger');
+    }
+  });
+}
+
+if (realYardAudioInput) {
+  realYardAudioInput.addEventListener('change', async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const buf = await file.arrayBuffer();
+      await decodeAndValidateYardBuffer(buf, file.name, 'REAL_YARD_RECORDING');
+    } catch (err) {
+      addLogEntry(`Real yard audio error: ${err.message}`, 'danger');
+    }
+  });
+}
+
+// ==========================================
 // TEST SCENARIOS (Live Gemini 3.8 OR Offline Demo Fallback)
 // ==========================================
 function runOfflineDemoScenario(action, lang) {
@@ -849,32 +1003,40 @@ function runOfflineDemoScenario(action, lang) {
     arrival: () => {
       ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'verify_eway_bill', args: { eway_bill_number: '408' } }));
       ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'log_reefer_temperature_excursion', args: { current_temp: 5.4, status: 'CRITICAL_EXCURSION' } }));
-      return 'Sat Sri Akal Gurpreet ji! E-way bill 408 verify ho gaya hai, aur 5.4°C reefer temperature excursion SQLite audit mein log kar diya hai. [Demo Mode]';
+      return 'Sat Sri Akal Gurpreet ji! Live NIC API se E-way bill 408 verify ho gaya hai, aur 5.4°C reefer temperature excursion TMS QA API par log kar diya hai. [Demo Mode]';
     },
     bargein: () => {
       ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'update_tms_dock_slot', args: { gate_number: 'Gate 2 - Bay 4', reason: 'Driver interrupted: Bay 2 chiller failure' } }));
-      return 'Haanji Gurpreet ji, maine turant note kar liya! Bay 2 se shift karke Gate 2 - Bay 4 assign kar diya hai. [Demo Mode]';
+      return 'Haanji Gurpreet ji, maine turant note kar liya! Live TMS API par Bay 2 se shift karke Gate 2 - Bay 4 assign kar diya hai. [Demo Mode]';
     },
     tanglish: () => {
       ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'verify_eway_bill', args: { eway_bill_number: '409' } }));
       ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'log_reefer_temperature_excursion', args: { current_temp: 5.8, status: 'CRITICAL_EXCURSION' } }));
-      return 'Vanakkam Anna! E-way bill 409 verify panniten, 5.8°C reefer excursion alert Pharma QA-kku anuppitten. [Demo Mode]';
+      return 'Vanakkam Anna! NIC API-la E-way bill 409 verify panniten, 5.8°C reefer excursion alert Pharma QA-kku anuppitten. [Demo Mode]';
     },
-    detention: () => {
-      ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'file_detention_demurrage_claim', args: { warehouse_name: 'Sonipat Cold Hub', detention_hours: 2.0 } }));
-      return 'Samajh gaya Gurpreet ji. Sonipat Cold Hub par ₹2,200/hr ke hisaab se 2 ghante ka ₹4,400 detention claim file kar diya hai. [Demo Mode]';
+    detention_stage: () => {
+      ws.send(JSON.stringify({ type: 'TRIGGER_MOCK_TOOL', tool: 'stage_detention_demurrage_claim', args: { warehouse_name: 'Sonipat Cold Hub', detention_hours: 2.0 } }));
+      return 'Gurpreet ji, Sonipat Cold Hub par 2 ghante (₹2,200/hr) ka total ₹4,400 detention claim draft taiyaar hai. Lock karne se pehle confirm kariye — kya main ₹4,400 claim lock kar doon? [Awaiting Spoken Confirmation]';
+    },
+    detention_confirm: () => {
+      ws.send(JSON.stringify({
+        type: 'TRIGGER_MOCK_TOOL',
+        tool: 'confirm_detention_demurrage_claim',
+        args: { driver_confirmation_phrase: 'Haanji, Sonipat Cold Hub ka 2 ghante ka ₹4,400 detention claim lock karo!' }
+      }));
+      return 'Shukriya Gurpreet ji! Aapki spoken confirmation ke baad ₹4,400 ka official detention claim live TMS billing ledger mein lock ho gaya hai. [Demo Mode]';
     },
     card: () => {
       ws.send(JSON.stringify({
         type: 'TRIGGER_MOCK_TOOL',
         tool: 'generate_shareable_voice_incident_card',
         args: {
-          summary: 'EWB-408 verified; 5.4°C reefer excursion logged; shifted to Bay 4 with ₹4,400 detention claim.',
+          summary: 'EWB-408 verified; 5.4°C reefer excursion logged; shifted to Bay 4 with spoken-confirmed ₹4,400 detention claim.',
           vernacular_language: lang,
           urgency: 'HIGH'
         }
       }));
-      return 'Bilingual Voice Incident Card SQLite mein save ho gaya hai aur WhatsApp dispatch ke liye ready hai. [Demo Mode]';
+      return 'Bilingual Voice Incident Card SQLite aur WhatsApp Cloud API par dispatch ho gaya hai. [Demo Mode]';
     }
   };
 
@@ -928,19 +1090,41 @@ btnResetState.addEventListener('click', async () => {
 });
 
 // Settings Modal Handlers
-btnSettings.addEventListener('click', () => {
+btnSettings.addEventListener('click', async () => {
   settingsModal.classList.remove('hidden');
   inputApiKey.value = currentApiKey;
   selectLiveModel.value = currentModel;
+  try {
+    const resp = await fetch('/api/integrations/config');
+    if (resp.ok) {
+      const cfg = await resp.json();
+      if (inputNicUrl) inputNicUrl.value = cfg.nicEwayBillUrl?.startsWith('http') ? cfg.nicEwayBillUrl : '';
+      if (inputTmsUrl) inputTmsUrl.value = cfg.tmsApiUrl?.startsWith('http') ? cfg.tmsApiUrl : '';
+      if (inputWhatsappUrl) inputWhatsappUrl.value = cfg.whatsappWebhookUrl?.startsWith('http') ? cfg.whatsappWebhookUrl : '';
+    }
+  } catch {}
 });
 btnCloseSettings.addEventListener('click', () => {
   settingsModal.classList.add('hidden');
 });
-btnSaveApiKey.addEventListener('click', () => {
+btnSaveApiKey.addEventListener('click', async () => {
   currentApiKey = inputApiKey.value.trim();
   currentModel = selectLiveModel.value;
   localStorage.setItem('chalaaksaathi_gemini_key', currentApiKey);
   localStorage.setItem('chalaaksaathi_live_model', currentModel);
+
+  try {
+    await fetch('/api/integrations/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nicEwayBillUrl: inputNicUrl?.value || '',
+        tmsApiUrl: inputTmsUrl?.value || '',
+        whatsappWebhookUrl: inputWhatsappUrl?.value || ''
+      })
+    });
+  } catch {}
+
   settingsModal.classList.add('hidden');
 
   if (ws && ws.readyState === WebSocket.OPEN) {

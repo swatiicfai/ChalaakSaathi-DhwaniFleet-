@@ -95,16 +95,16 @@
           </div>
         </div>
 
-        <!-- ACOUSTIC FIELD RESILIENCE SIMULATOR -->
+        <!-- ACOUSTIC FIELD RESILIENCE & REAL YARD VALIDATION LAB -->
         <div class="bg-slate-950/70 p-4 rounded-xl border border-slate-800">
           <div class="flex items-center justify-between mb-2">
             <span class="text-xs font-semibold text-slate-300 flex items-center gap-2">
               <i class="fa-solid fa-volume-high text-amber-400"></i>
-              Real-World Acoustic Noise Simulator
+              85+ dB Yard Noise Simulator &amp; Real Recording Validator
             </span>
-            <span class="text-[10px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">85 dB Stress Test</span>
+            <span id="liveSplBadge" class="text-[10px] font-mono uppercase tracking-wider px-2 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">-- dB SPL</span>
           </div>
-          <p class="text-[11px] text-slate-400 mb-3">Simulates 12-cylinder diesel idle, pneumatic air horns, and dockyard chatter:</p>
+          <p class="text-[11px] text-slate-400 mb-3">Compare synthetic diesel/horn noise against real yard WAV/MP3 recordings in live 16kHz PCM:</p>
 
           <div class="grid grid-cols-3 gap-2 mb-3">
             <button id="noiseTruck" class="noise-btn px-2.5 py-2 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 hover:border-amber-500/50 flex flex-col items-center gap-1 transition">
@@ -123,12 +123,26 @@
 
           <div class="flex items-center gap-3 mb-2">
             <span class="text-[11px] text-slate-400">Noise Level:</span>
-            <input id="noiseVolume" type="range" min="0" max="100" value="30" class="flex-1 accent-amber-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
-            <span id="noiseVolLabel" class="text-xs font-mono text-amber-400 w-8 text-right">30%</span>
+            <input id="noiseVolume" type="range" min="0" max="100" value="35" class="flex-1 accent-amber-500 h-1.5 bg-slate-800 rounded-lg cursor-pointer">
+            <span id="noiseVolLabel" class="text-xs font-mono text-amber-400 w-8 text-right">35%</span>
           </div>
 
+          <div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-800/80 mb-2">
+            <button id="btnPlayCalibrationWav" class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-amber-500/30 text-[11px] text-amber-300 font-medium flex items-center justify-center gap-1.5 transition">
+              <i class="fa-solid fa-wave-square"></i>
+              <span>Run 87 dB Calibration WAV</span>
+            </button>
+            <label class="px-2.5 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-cyan-500/30 text-[11px] text-cyan-300 font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
+              <i class="fa-solid fa-file-audio"></i>
+              <span>Upload Real Yard Audio</span>
+              <input id="realYardAudioInput" type="file" accept="audio/*" class="hidden">
+            </label>
+          </div>
+
+          <div id="acousticValidationResult" class="hidden text-[10px] font-mono p-2 rounded-lg bg-slate-900/90 border border-emerald-500/30 text-emerald-300 mb-2"></div>
+
           <label class="flex items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-[11px] text-slate-300 cursor-pointer">
-            <span>Mix synthetic yard noise into mic stream (headphone-safe test)</span>
+            <span>Mix yard audio into Gemini 16kHz mic stream</span>
             <input id="chkMixNoiseToMic" type="checkbox" checked class="accent-amber-500 w-3.5 h-3.5 rounded">
           </label>
         </div>
@@ -147,7 +161,7 @@
                     data-lang="Hinglish / Punjabi"
                     data-action="arrival">
               <div class="flex items-center justify-between text-cyan-400 font-semibold mb-0.5">
-                <span>1. Arrival, e-Way Bill & Temp Alert (Hinglish)</span>
+                <span>1. Arrival, e-Way Bill &amp; Temp Alert (Hinglish)</span>
                 <i class="fa-solid fa-play text-[10px] opacity-0 group-hover:opacity-100 transition"></i>
               </div>
               <p class="text-slate-400 text-[11px]">"Bhaiya Sonipat gate 2 pe hain... E-way bill 408 verify karo, reefer temp 5.4 degree hai."</p>
@@ -175,16 +189,29 @@
               <p class="text-slate-400 text-[11px]">"Anna, Chennai cold hub gate-la nikkirom. E-way bill 409 check pannunga, temp 5.8°C..."</p>
             </button>
 
-            <button class="test-scenario-btn w-full text-left p-2.5 rounded-lg bg-slate-950/80 hover:bg-slate-800/80 border border-slate-800/80 text-xs transition group"
-                    data-text="Guard bol raha hai unloading ke liye 2 ghante wait karna padega. Sonipat Cold Hub pe official detention claim file karo."
-                    data-lang="Hinglish / Demurrage"
-                    data-action="detention">
-              <div class="flex items-center justify-between text-amber-400 font-semibold mb-0.5">
-                <span>4. Detention & Demurrage Claim (₹2,200/hr SLA)</span>
-                <i class="fa-solid fa-play text-[10px] opacity-0 group-hover:opacity-100 transition"></i>
-              </div>
-              <p class="text-slate-400 text-[11px]">"Guard bol raha hai 2 ghante wait karna padega... detention claim file karo."</p>
-            </button>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button class="test-scenario-btn w-full text-left p-2.5 rounded-lg bg-slate-950/80 hover:bg-amber-950/30 border border-slate-800/80 hover:border-amber-500/40 text-xs transition group"
+                      data-text="Guard bol raha hai unloading ke liye 2 ghante wait karna padega. Sonipat Cold Hub pe detention claim prepare karo."
+                      data-lang="Hinglish / Stage Claim"
+                      data-action="detention_stage">
+                <div class="flex items-center justify-between text-amber-400 font-semibold mb-0.5">
+                  <span>4a. Stage Claim (Read-Back)</span>
+                  <i class="fa-solid fa-hourglass-half text-[10px] opacity-0 group-hover:opacity-100 transition"></i>
+                </div>
+                <p class="text-slate-400 text-[10px]">Calculates ₹4,400 draft &amp; asks driver spoken confirmation.</p>
+              </button>
+
+              <button class="test-scenario-btn w-full text-left p-2.5 rounded-lg bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800/80 hover:border-emerald-500/40 text-xs transition group"
+                      data-text="Haanji, Sonipat Cold Hub ka 2 ghante ka ₹4,400 detention claim lock karo!"
+                      data-lang="Spoken Confirm"
+                      data-action="detention_confirm">
+                <div class="flex items-center justify-between text-emerald-400 font-semibold mb-0.5">
+                  <span>4b. Spoken Confirm &amp; Lock</span>
+                  <i class="fa-solid fa-shield-check text-[10px] opacity-0 group-hover:opacity-100 transition"></i>
+                </div>
+                <p class="text-slate-400 text-[10px]">"Haanji, ₹4,400 claim lock karo!" → commits to live TMS.</p>
+              </button>
+            </div>
 
             <button class="test-scenario-btn w-full text-left p-2.5 rounded-lg bg-slate-950/80 hover:bg-emerald-950/30 border border-slate-800/80 hover:border-emerald-500/40 text-xs transition group"
                     data-text="Manager aur consignee ke liye bilingual vernacular voice incident summary card bana do WhatsApp pe bhejne ke liye."
@@ -275,10 +302,33 @@
               <span>₹ 0</span>
             </div>
             <span id="detentionStatusBadge" class="inline-block mt-2 text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400">
-              RATE: ₹2,200/HR
+              RATE: ₹2,200/HR (2-STEP LOCK)
             </span>
+            <p id="pendingClaimBanner" class="hidden mt-2 text-[10px] text-amber-300 bg-amber-500/10 border border-amber-500/30 rounded px-2 py-1"></p>
           </div>
 
+        </div>
+      </div>
+
+      <!-- Live HTTP Integration Trace Inspector (NIC e-Way Bill & TMS REST APIs) -->
+      <div class="bg-slate-900 rounded-2xl border border-slate-800 p-5 shadow-xl">
+        <div class="flex items-center justify-between mb-3">
+          <div>
+            <h3 class="font-semibold text-white flex items-center gap-2 text-sm">
+              <i class="fa-solid fa-network-wired text-emerald-400"></i>
+              Live NIC e-Way Bill &amp; TMS HTTP API Trace Inspector
+            </h3>
+            <p class="text-[11px] text-slate-400">HMAC-SHA256 signed HTTP REST calls with real status codes &amp; latency</p>
+          </div>
+          <span id="apiTraceCountBadge" class="text-[11px] px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-300 border border-cyan-500/20 font-mono">
+            0 HTTP Calls
+          </span>
+        </div>
+
+        <div id="apiTracesFeed" class="space-y-2 max-h-44 overflow-y-auto font-mono text-[11px] pr-1">
+          <div class="p-2.5 rounded-lg bg-slate-950/70 border border-slate-800 text-slate-400 italic">
+            Run any scenario or speak to ChalaakSaathi to inspect live HTTP POST transactions to NIC e-Way Bill &amp; TMS APIs...
+          </div>
         </div>
       </div>
 
@@ -288,16 +338,16 @@
           <div>
             <h3 class="font-semibold text-white flex items-center gap-2">
               <i class="fa-solid fa-database text-cyan-400"></i>
-              Real-Time TMS & SQLite Audit Ledger
+              Real-Time TMS &amp; SQLite Audit Ledger
             </h3>
-            <p class="text-xs text-slate-400">Every spoken tool invocation persists atomically to SQLite (<code>node:sqlite</code>)</p>
+            <p class="text-xs text-slate-400">Every spoken tool invocation &amp; acoustic validation persists atomically to SQLite (<code>node:sqlite</code>)</p>
           </div>
           <span class="text-xs px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">
             LIVE SYNC: ACTIVE
           </span>
         </div>
 
-        <div id="logsFeed" class="space-y-2.5 max-h-48 overflow-y-auto font-mono text-xs pr-1">
+        <div id="logsFeed" class="space-y-2.5 max-h-44 overflow-y-auto font-mono text-xs pr-1">
           <!-- Dynamic action log rows -->
         </div>
       </div>
@@ -403,11 +453,18 @@
       </select>
 
       <label class="block text-[11px] font-semibold text-slate-400 mb-1">Optional Gemini API Key Override</label>
-      <input id="inputApiKey" type="password" placeholder="Leave blank to use server .env key" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 font-mono mb-4 focus:outline-none focus:border-cyan-500">
+      <input id="inputApiKey" type="password" placeholder="Leave blank to use server .env key" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-800 text-xs text-slate-100 font-mono mb-3 focus:outline-none focus:border-cyan-500">
+
+      <div class="border-t border-slate-800 pt-3 mb-4 space-y-2">
+        <span class="block text-[11px] font-semibold text-emerald-400">External Live TMS / NIC API Endpoints (Optional)</span>
+        <input id="inputNicUrl" type="url" placeholder="NIC e-Way Bill URL (default: /api/integrations/nic-ewaybill/verify)" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-100 font-mono focus:outline-none focus:border-cyan-500">
+        <input id="inputTmsUrl" type="url" placeholder="Warehouse TMS Base URL (default: /api/integrations)" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-100 font-mono focus:outline-none focus:border-cyan-500">
+        <input id="inputWhatsappUrl" type="url" placeholder="WhatsApp Cloud Webhook URL (default: /api/integrations/whatsapp/dispatch)" class="w-full px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-800 text-[11px] text-slate-100 font-mono focus:outline-none focus:border-cyan-500">
+      </div>
 
       <div class="flex justify-end gap-2">
         <button id="btnSaveApiKey" class="px-4 py-2 rounded-lg bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold">
-          Save & Reconnect
+          Save &amp; Reconnect
         </button>
       </div>
     </div>

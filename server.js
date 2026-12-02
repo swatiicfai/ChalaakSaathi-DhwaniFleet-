@@ -12,6 +12,9 @@ require('dotenv').config({ path: path.join(__dirname, '.env') });
 
 const db = require('./db');
 const { FUNCTION_DECLARATIONS, executeTool } = require('./tmsService');
+const integrationsRouter = require('./integrations/apiRouter');
+const liveApiClient = require('./integrations/liveApiClient');
+const acousticValidator = require('./acousticValidator');
 
 const app = express();
 const server = http.createServer(app);
@@ -25,8 +28,9 @@ const ALLOWED_MODELS = new Set([
   'gemini-3.8-live-extended-thinking'
 ]);
 
-app.use(express.json());
+app.use(express.json({ limit: '15mb' }));
 app.use(express.static(path.join(__dirname, 'public')));
+app.use('/api/integrations', integrationsRouter);
 
 const SYSTEM_INSTRUCTION = `
 You are ChalaakSaathi (DhwaniFleet), a high-velocity, real-time vernacular Voice AI co-pilot for Indian long-haul reefer (refrigerated) truck drivers and cold-chain fleet dispatchers.
@@ -41,12 +45,14 @@ KEY OPERATIONAL RULES:
 2. IMMEDIATE BARGE-IN & INTERRUPTION HANDLING:
 - If a driver interrupts mid-sentence because a gate guard shouted or plans changed, stop immediately, acknowledge the updated instruction, and execute the new tool action without repeating old stale details.
 
-3. STRICT TOOL-FIRST GROUNDING & EXECUTION:
-- NEVER claim an e-Way Bill is verified, a bay is shifted, an excursion is logged, a claim is filed, or a card is generated until the corresponding tool call returns SUCCESS/VERIFIED.
+3. STRICT TOOL-FIRST GROUNDING & MANDATORY SPOKEN CONFIRMATION FOR DEMURRAGE:
+- NEVER claim an e-Way Bill is verified, a bay is shifted, an excursion is logged, a claim is locked, or a card is generated until the corresponding live API tool call returns SUCCESS/VERIFIED.
 - When driver gives an e-Way Bill number -> call 'verify_eway_bill'.
 - When driver mentions bay/gate/slot shifts -> call 'update_tms_dock_slot'.
 - When driver reports reefer temperature or chiller malfunction -> call 'log_reefer_temperature_excursion'.
-- When driver reports waiting/detention/unloading delay -> call 'file_detention_demurrage_claim'.
+- DEMURRAGE SPOKEN CONFIRMATION GUARD (STRICT TWO-STEP):
+  * Step 1: When driver reports detention/waiting, call ONLY 'stage_detention_demurrage_claim'. Read back the warehouse name, detention hours, rate (₹2,200/hr), and total ₹ amount aloud in the driver's language, and ask for explicit verbal confirmation ("Kya main ise lock kar doon?").
+  * Step 2: Call 'confirm_detention_demurrage_claim' ONLY AFTER the driver explicitly confirms verbally in a subsequent turn, passing their exact confirmation phrase. If they say no or ask to cancel, call 'cancel_detention_demurrage_claim'.
 - When driver requests a WhatsApp summary/POD/incident card -> call 'generate_shareable_voice_incident_card'.
 `;
 
@@ -119,8 +125,82 @@ app.get('/api/health', (req, res) => {
     supportedModels: Array.from(ALLOWED_MODELS),
     persistence: 'SQLite (node:sqlite)',
     sqlite: true,
+    integrations: liveApiClient.getIntegrationSummary(),
     apiKeyConfigured: Boolean(ENV_GEMINI_API_KEY && !ENV_GEMINI_API_KEY.includes('YOUR_GEMINI_API_KEY'))
   });
+});
+
+app.get('/api/integrations/config', (req, res) => {
+  res.json(liveApiClient.getIntegrationSummary());
+});
+
+app.post('/api/integrations/config', (req, res) => {
+  const summary = liveApiClient.updateIntegrationConfig(req.body || {});
+  db.addAuditLog(`Integration endpoints updated (${summary.tmsMode}, ${summary.nicEwayBillMode}).`, 'info');
+  broadcastState();
+  res.json({ status: 'ok', integrations: summary });
+});
+
+app.post('/api/acoustic/validate', (req, res) => {
+  try {
+    const {
+      sourceName = 'Yard Audio Capture',
+      sourceType = 'REAL_YARD_RECORDING',
+      wavBase64,
+      pcm16Base64,
+      sampleRate = 16000,
+      speechRms,
+      compareWithSimMetrics
+    } = req.body || {};
+
+    let samples;
+    let sr = Number(sampleRate) || 16000;
+
+    if (wavBase64) {
+      const buf = Buffer.from(wavBase64, 'base64');
+      const parsed = acousticValidator.parseWavBuffer(buf);
+      samples = parsed.samples;
+      sr = parsed.sampleRate;
+    } else if (pcm16Base64) {
+      const buf = Buffer.from(pcm16Base64, 'base64');
+      samples = acousticValidator.int16BytesToFloat32(buf);
+    } else {
+      return res.status(400).json({ error: 'Provide wavBase64 or pcm16Base64' });
+    }
+
+    const metrics = acousticValidator.analyzePcmSamples(samples, sr, {
+      speechRms: Number.isFinite(Number(speechRms)) ? Number(speechRms) : null
+    });
+
+    const comparison = compareWithSimMetrics
+      ? acousticValidator.compareProfiles(compareWithSimMetrics, metrics)
+      : null;
+
+    const notes = comparison
+      ? comparison.summary
+      : `${metrics.estimatedSplDb} dB SPL | Low-Band ${(metrics.lowBandRatio * 100).toFixed(1)}% | Crest ${metrics.crestFactorDb} dB`;
+
+    db.insertAcousticValidation({
+      sourceName,
+      sourceType,
+      rmsDbfs: metrics.rmsDbfs,
+      estimatedSplDb: metrics.estimatedSplDb,
+      lowBandRatio: metrics.lowBandRatio,
+      hornPeakRatio: metrics.hornPeakRatio,
+      snrDb: metrics.snrDb,
+      passed85Db: metrics.passed85Db,
+      notes
+    });
+    db.addAuditLog(
+      `Acoustic Validation [${sourceName}]: ${metrics.estimatedSplDb} dB SPL (${metrics.passed85Db ? 'PASSED >= 85 dB' : 'BELOW 85 dB'})`,
+      metrics.passed85Db ? 'success' : 'warning'
+    );
+    broadcastState();
+
+    return res.json({ status: 'ok', metrics, comparison });
+  } catch (err) {
+    return res.status(400).json({ error: err.message });
+  }
 });
 
 app.get('/api/state', (req, res) => {
@@ -255,7 +335,7 @@ wss.on('connection', (clientWs, req) => {
     }
   }
 
-  function handleGeminiServerMessage(msg, session) {
+  async function handleGeminiServerMessage(msg, session) {
     if (msg.sessionResumptionUpdate?.newHandle) {
       resumptionHandle = msg.sessionResumptionUpdate.newHandle;
     }
@@ -290,7 +370,7 @@ wss.on('connection', (clientWs, req) => {
           continue;
         }
         console.log(`[ChalaakSaathi Tool Call]: ${call.name}`, call.args);
-        const result = executeTool(call.name, call.args);
+        const result = await executeTool(call.name, call.args);
         broadcastState();
         sendJson(clientWs, {
           type: 'TOOL_EXECUTED',
@@ -402,7 +482,7 @@ wss.on('connection', (clientWs, req) => {
     }
   }
 
-  clientWs.on('message', (raw) => {
+  clientWs.on('message', async (raw) => {
     try {
       const msg = JSON.parse(raw.toString());
 
@@ -455,7 +535,7 @@ wss.on('connection', (clientWs, req) => {
           message: 'Client barge-in acknowledged; playback queue flushed.'
         });
       } else if (msg.type === 'TRIGGER_MOCK_TOOL') {
-        const result = executeTool(msg.tool, msg.args);
+        const result = await executeTool(msg.tool, msg.args);
         broadcastState();
         sendJson(clientWs, {
           type: 'TOOL_EXECUTED',

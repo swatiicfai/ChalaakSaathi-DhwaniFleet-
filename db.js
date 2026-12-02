@@ -2,7 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { DatabaseSync } = require('node:sqlite');
 
-const DATA_DIR = path.join(__dirname, 'data');
+const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, 'data');
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
 const DB_PATH = path.join(DATA_DIR, 'chalaaksaathi.db');
@@ -64,6 +64,38 @@ function initSchema() {
       detention_hours REAL NOT NULL,
       rate_per_hour INTEGER NOT NULL,
       total_claim_inr REAL NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING_SPOKEN_CONFIRMATION',
+      confirmation_phrase TEXT,
+      confirmed_at TEXT,
+      timestamp TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS api_integration_traces (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      shipment_id TEXT NOT NULL,
+      correlation_id TEXT NOT NULL,
+      provider TEXT NOT NULL,
+      method TEXT NOT NULL,
+      endpoint TEXT NOT NULL,
+      status_code INTEGER NOT NULL,
+      latency_ms INTEGER NOT NULL,
+      request_json TEXT NOT NULL,
+      response_json TEXT NOT NULL,
+      timestamp TEXT NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS acoustic_validations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      shipment_id TEXT NOT NULL,
+      source_name TEXT NOT NULL,
+      source_type TEXT NOT NULL,
+      rms_dbfs REAL NOT NULL,
+      estimated_spl_db REAL NOT NULL,
+      low_band_ratio REAL NOT NULL,
+      horn_peak_ratio REAL NOT NULL,
+      snr_db REAL,
+      passed_85db INTEGER NOT NULL,
+      notes TEXT NOT NULL,
       timestamp TEXT NOT NULL
     );
 
@@ -94,6 +126,18 @@ function initSchema() {
       last_ttft_ms INTEGER
     );
   `);
+
+  // Safe migration for existing SQLite databases created before v2.1
+  const claimCols = db.prepare('PRAGMA table_info(demurrage_claims)').all().map((c) => c.name);
+  if (!claimCols.includes('status')) {
+    db.exec("ALTER TABLE demurrage_claims ADD COLUMN status TEXT NOT NULL DEFAULT 'LOCKED_VERIFIED'");
+  }
+  if (!claimCols.includes('confirmation_phrase')) {
+    db.exec('ALTER TABLE demurrage_claims ADD COLUMN confirmation_phrase TEXT');
+  }
+  if (!claimCols.includes('confirmed_at')) {
+    db.exec('ALTER TABLE demurrage_claims ADD COLUMN confirmed_at TEXT');
+  }
 }
 
 function nowTime() {
@@ -125,6 +169,8 @@ function resetState() {
     db.prepare('DELETE FROM demurrage_claims').run();
     db.prepare('DELETE FROM incident_cards').run();
     db.prepare('DELETE FROM audit_logs').run();
+    db.prepare('DELETE FROM api_integration_traces').run();
+    db.prepare('DELETE FROM acoustic_validations').run();
 
     db.prepare(`
       INSERT OR REPLACE INTO shipments (
@@ -235,26 +281,16 @@ function insertExcursionTicket(ticket) {
   );
 }
 
-function insertDemurrageClaim(claim) {
-  db.prepare(`
-    UPDATE shipments
-    SET is_detention_clock_running = 1,
-        detention_start_time = ?,
-        detention_hours = ?,
-        total_claim_amount = ?,
-        updated_at = ?
-    WHERE id = ?
-  `).run(
-    claim.timestamp,
-    claim.detentionHours,
-    claim.totalClaimInr,
-    new Date().toISOString(),
-    DEFAULT_SHIPMENT_ID
-  );
+function stageDemurrageClaim(claim) {
+  // Replace any older unconfirmed draft so the driver confirms one clear amount at a time
+  db.prepare(
+    "DELETE FROM demurrage_claims WHERE shipment_id = ? AND status = 'PENDING_SPOKEN_CONFIRMATION'"
+  ).run(DEFAULT_SHIPMENT_ID);
 
   db.prepare(`
-    INSERT INTO demurrage_claims (id, shipment_id, warehouse_name, detention_hours, rate_per_hour, total_claim_inr, timestamp)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
+    INSERT INTO demurrage_claims
+      (id, shipment_id, warehouse_name, detention_hours, rate_per_hour, total_claim_inr, status, confirmation_phrase, confirmed_at, timestamp)
+    VALUES (?, ?, ?, ?, ?, ?, 'PENDING_SPOKEN_CONFIRMATION', NULL, NULL, ?)
   `).run(
     claim.id,
     DEFAULT_SHIPMENT_ID,
@@ -263,6 +299,109 @@ function insertDemurrageClaim(claim) {
     claim.ratePerHour,
     claim.totalClaimInr,
     claim.timestamp
+  );
+}
+
+function getPendingDemurrageClaim(claimId) {
+  if (claimId) {
+    return db
+      .prepare(
+        "SELECT * FROM demurrage_claims WHERE shipment_id = ? AND id = ? AND status = 'PENDING_SPOKEN_CONFIRMATION'"
+      )
+      .get(DEFAULT_SHIPMENT_ID, claimId);
+  }
+  return db
+    .prepare(
+      "SELECT * FROM demurrage_claims WHERE shipment_id = ? AND status = 'PENDING_SPOKEN_CONFIRMATION' ORDER BY rowid DESC LIMIT 1"
+    )
+    .get(DEFAULT_SHIPMENT_ID);
+}
+
+function confirmDemurrageClaim(claimId, confirmationPhrase) {
+  const pending = getPendingDemurrageClaim(claimId);
+  if (!pending) return null;
+
+  const confirmedAt = nowTime();
+  db.exec('BEGIN');
+  try {
+    db.prepare(`
+      UPDATE demurrage_claims
+      SET status = 'LOCKED_VERIFIED',
+          confirmation_phrase = ?,
+          confirmed_at = ?
+      WHERE id = ?
+    `).run(confirmationPhrase, confirmedAt, pending.id);
+
+    const totals = db
+      .prepare(
+        "SELECT COALESCE(SUM(detention_hours), 0) AS hours, COALESCE(SUM(total_claim_inr), 0) AS amount FROM demurrage_claims WHERE shipment_id = ? AND status = 'LOCKED_VERIFIED'"
+      )
+      .get(DEFAULT_SHIPMENT_ID);
+
+    db.prepare(`
+      UPDATE shipments
+      SET is_detention_clock_running = 1,
+          detention_start_time = COALESCE(detention_start_time, ?),
+          detention_hours = ?,
+          total_claim_amount = ?,
+          updated_at = ?
+      WHERE id = ?
+    `).run(confirmedAt, totals.hours, totals.amount, new Date().toISOString(), DEFAULT_SHIPMENT_ID);
+
+    db.exec('COMMIT');
+  } catch (err) {
+    db.exec('ROLLBACK');
+    throw err;
+  }
+
+  return db.prepare('SELECT * FROM demurrage_claims WHERE id = ?').get(pending.id);
+}
+
+function cancelPendingDemurrageClaim(claimId) {
+  const pending = getPendingDemurrageClaim(claimId);
+  if (!pending) return null;
+  db.prepare(
+    "DELETE FROM demurrage_claims WHERE shipment_id = ? AND id = ? AND status = 'PENDING_SPOKEN_CONFIRMATION'"
+  ).run(DEFAULT_SHIPMENT_ID, pending.id);
+  return pending;
+}
+
+function insertApiTrace(trace) {
+  db.prepare(`
+    INSERT INTO api_integration_traces
+      (shipment_id, correlation_id, provider, method, endpoint, status_code, latency_ms, request_json, response_json, timestamp)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    DEFAULT_SHIPMENT_ID,
+    trace.correlationId,
+    trace.provider,
+    trace.method,
+    trace.endpoint,
+    trace.statusCode,
+    trace.latencyMs,
+    JSON.stringify(trace.request || {}),
+    JSON.stringify(trace.response || {}),
+    trace.timestamp || nowTime()
+  );
+}
+
+function insertAcousticValidation(validation) {
+  db.prepare(`
+    INSERT INTO acoustic_validations
+      (shipment_id, source_name, source_type, rms_dbfs, estimated_spl_db, low_band_ratio, horn_peak_ratio, snr_db, passed_85db, notes, timestamp)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+  `).run(
+    DEFAULT_SHIPMENT_ID,
+    validation.sourceName,
+    validation.sourceType,
+    validation.rmsDbfs,
+    validation.estimatedSplDb,
+    validation.lowBandRatio,
+    validation.hornPeakRatio,
+    validation.snrDb ?? null,
+    validation.passed85Db ? 1 : 0,
+    validation.notes,
+    validation.timestamp || nowTime()
   );
 }
 
@@ -304,11 +443,19 @@ function getState() {
   const claims = db
     .prepare('SELECT * FROM demurrage_claims WHERE shipment_id = ? ORDER BY rowid DESC LIMIT 20')
     .all(DEFAULT_SHIPMENT_ID);
+  const pendingClaim =
+    claims.find((c) => c.status === 'PENDING_SPOKEN_CONFIRMATION') || null;
   const cards = db
     .prepare('SELECT id, timestamp, summary, language, urgency, share_url AS shareUrl FROM incident_cards WHERE shipment_id = ? ORDER BY rowid DESC LIMIT 10')
     .all(DEFAULT_SHIPMENT_ID);
   const logs = db
     .prepare('SELECT timestamp, message, type FROM audit_logs WHERE shipment_id = ? ORDER BY id DESC LIMIT 40')
+    .all(DEFAULT_SHIPMENT_ID);
+  const apiTraces = db
+    .prepare('SELECT correlation_id AS correlationId, provider, method, endpoint, status_code AS statusCode, latency_ms AS latencyMs, request_json AS requestJson, response_json AS responseJson, timestamp FROM api_integration_traces WHERE shipment_id = ? ORDER BY id DESC LIMIT 20')
+    .all(DEFAULT_SHIPMENT_ID);
+  const acousticValidations = db
+    .prepare('SELECT source_name AS sourceName, source_type AS sourceType, rms_dbfs AS rmsDbfs, estimated_spl_db AS estimatedSplDb, low_band_ratio AS lowBandRatio, horn_peak_ratio AS hornPeakRatio, snr_db AS snrDb, passed_85db AS passed85Db, notes, timestamp FROM acoustic_validations WHERE shipment_id = ? ORDER BY id DESC LIMIT 10')
     .all(DEFAULT_SHIPMENT_ID);
   const telemetry = db.prepare('SELECT * FROM telemetry_stats WHERE id = 1').get();
 
@@ -334,8 +481,11 @@ function getState() {
     detentionStartTime: s.detention_start_time,
     activeTickets: tickets,
     demurrageClaims: claims,
+    pendingDemurrageClaim: pendingClaim,
     incidentCards: cards,
     logs,
+    apiTraces,
+    acousticValidations,
     telemetry: {
       promptTokens: telemetry?.prompt_tokens || 0,
       responseTokens: telemetry?.response_tokens || 0,
@@ -359,7 +509,12 @@ module.exports = {
   updateEwayBillStatus,
   updateDockSlot,
   insertExcursionTicket,
-  insertDemurrageClaim,
+  stageDemurrageClaim,
+  getPendingDemurrageClaim,
+  confirmDemurrageClaim,
+  cancelPendingDemurrageClaim,
   insertIncidentCard,
+  insertApiTrace,
+  insertAcousticValidation,
   recordUsage
 };
