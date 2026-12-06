@@ -3,8 +3,9 @@
 **Built with Google Gemini 3.8 Live | Hack2Skill "Build with Google Gemini" Hackathon (Prototype Stage)**
 
 - **🌐 Live Cloud Run Prototype:** https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app
-- **🎬 2-Minute Demo Video (with Voiceover):** https://youtu.be/4tkNoxGMYic (also included as `ChalaakSaathi_Demo_Video.mp4`)
-- **📊 Prototype Submission Deck:** `ChalaakSaathi_Prototype_Submission_Deck.pdf`
+- **🎬 2-Minute Demo Video (with Voiceover):** https://youtu.be/4tkNoxGMYic ([`ChalaakSaathi_Demo_Video.mp4`](ChalaakSaathi_Demo_Video.mp4))
+- **📊 Prototype Submission Deck (Updated):** [`ChalaakSaathi_Prototype_Submission_Deck.pdf`](ChalaakSaathi_Prototype_Submission_Deck.pdf) | [`PPTX`](ChalaakSaathi_Prototype_Submission_Deck.pptx)
+- **📝 Idea Submission Deck (Shortlisted Phase 1):** [`ChalaakSaathi_Idea_Submission_Deck.pdf`](ChalaakSaathi_Idea_Submission_Deck.pdf) | [`PPTX`](ChalaakSaathi_Idea_Submission_Deck.pptx)
 
 [![Track](https://img.shields.io/badge/Track-Open%20Innovation%3A%20Real--World%20Voice%20AI-blue.svg)](https://hack2skill.com/event/buildwithgemini/)
 [![AI Model](https://img.shields.io/badge/Model-Gemini%203.8%20Live-cyan.svg)](https://deepmind.google/technologies/gemini/)
