@@ -65,7 +65,7 @@ const svgArchitecture = `
       CHALAAKSAATHI • END-TO-END LIVE SYSTEM & AGENTIC ARCHITECTURE
     </text>
     <text x="1100" y="28" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#38bdf8">
-      GOOGLE GEMINI 2.0 FLASH LIVE (AUDIO-TO-AUDIO)
+      GOOGLE GEMINI 3.8 LIVE (AUDIO-TO-AUDIO)
     </text>
   </g>
 
@@ -144,19 +144,19 @@ const svgArchitecture = `
     <text x="25" y="466" font-family="sans-serif" font-size="10" fill="#94a3b8">• Bay 4 Assigned • ₹4,400 Claim</text>
   </g>
 
-  <!-- COLUMN 3: GOOGLE GEMINI 2.0 MULTIMODAL LIVE -->
+  <!-- COLUMN 3: GOOGLE GEMINI 3.8 LIVE -->
   <g transform="translate(615, 95)">
     <rect width="260" height="505" rx="14" fill="url(#cardGrad)" stroke="#a855f7" stroke-width="2"/>
     <rect x="0" y="0" width="260" height="36" rx="14" fill="url(#geminiG)" opacity="0.3"/>
     <text x="130" y="24" text-anchor="middle" font-family="sans-serif" font-size="12" font-weight="bold" fill="#d8b4fe" letter-spacing="1">
-      3. GEMINI 2.0 LIVE REASONER
+      3. GEMINI 3.8 LIVE REASONER
     </text>
 
     <!-- Native Audio-to-Audio -->
     <rect x="15" y="50" width="230" height="110" rx="10" fill="#020617" stroke="#a855f7"/>
     <text x="25" y="72" font-family="sans-serif" font-size="12" font-weight="bold" fill="#d8b4fe">🧠 Native Multimodal Live Model</text>
-    <text x="25" y="92" font-family="sans-serif" font-size="10" fill="#94a3b8">• Model: gemini-2.0-flash-exp</text>
-    <text x="25" y="108" font-family="sans-serif" font-size="10" fill="#94a3b8">• Protocol: BidiGenerateContent WS</text>
+    <text x="25" y="92" font-family="sans-serif" font-size="10" fill="#94a3b8">• Model: gemini-3.8-live (@google/genai)</text>
+    <text x="25" y="108" font-family="sans-serif" font-size="10" fill="#94a3b8">• Protocol: BidiGenerateContent v1beta</text>
     <text x="25" y="124" font-family="sans-serif" font-size="10" fill="#94a3b8">• Eliminates STT/TTS cascaded delay</text>
     <text x="25" y="142" font-family="sans-serif" font-size="10" font-weight="bold" fill="#d8b4fe">Prebuilt Voice Preset: 'Puck'</text>
 
@@ -165,20 +165,21 @@ const svgArchitecture = `
     <text x="25" y="198" font-family="sans-serif" font-size="12" font-weight="bold" fill="#e9d5ff">🗣️ Vernacular & Code-Switching</text>
     <text x="25" y="218" font-family="sans-serif" font-size="10" fill="#94a3b8">• Zero manual language selection</text>
     <text x="25" y="234" font-family="sans-serif" font-size="10" fill="#94a3b8">• Seamlessly parses mixed sentences</text>
-    <text x="25" y="252" font-family="sans-serif" font-size="10" font-weight="bold" fill="#e9d5ff">Hinglish / Punjabi / Marathi</text>
+    <text x="25" y="252" font-family="sans-serif" font-size="10" font-weight="bold" fill="#e9d5ff">Hinglish / Punjabi / Marathi / Tamil</text>
 
     <!-- Function Declarations -->
     <rect x="15" y="285" width="230" height="195" rx="10" fill="#020617" stroke="#ec4899"/>
-    <text x="25" y="308" font-family="sans-serif" font-size="12" font-weight="bold" fill="#f472b6">⚙️ Agentic Function Calling</text>
-    <text x="25" y="328" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• update_tms_dock_slot</text>
-    <text x="35" y="342" font-family="sans-serif" font-size="8.5" fill="#94a3b8">args: {gate: "Bay 4", reason: "..."}</text>
-    <text x="25" y="360" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• log_reefer_temperature_excursion</text>
-    <text x="35" y="374" font-family="sans-serif" font-size="8.5" fill="#94a3b8">args: {temp: 5.4, status: "CRITICAL"}</text>
-    <text x="25" y="392" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• file_detention_demurrage_claim</text>
-    <text x="35" y="406" font-family="sans-serif" font-size="8.5" fill="#94a3b8">args: {hrs: 2, rate: 2200}</text>
-    <text x="25" y="424" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• generate_voice_incident_card</text>
-    <text x="35" y="438" font-family="sans-serif" font-size="8.5" fill="#94a3b8">args: {summary: "...", lang: "Hinglish"}</text>
-    <text x="25" y="462" font-family="sans-serif" font-size="10" font-weight="bold" fill="#34d399">ToolResponse Loopback in Context</text>
+    <text x="25" y="308" font-family="sans-serif" font-size="12" font-weight="bold" fill="#f472b6">⚙️ Non-Blocking Tool Calling</text>
+    <text x="25" y="328" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• verify_eway_bill</text>
+    <text x="35" y="341" font-family="sans-serif" font-size="8.5" fill="#94a3b8">NIC REST API {eway_bill_number: "408"}</text>
+    <text x="25" y="357" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• update_tms_dock_slot</text>
+    <text x="35" y="370" font-family="sans-serif" font-size="8.5" fill="#94a3b8">TMS REST API {gate: "Bay 4"}</text>
+    <text x="25" y="386" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• log_reefer_temperature_excursion</text>
+    <text x="35" y="399" font-family="sans-serif" font-size="8.5" fill="#94a3b8">QA API {temp: 5.4, status: "CRITICAL"}</text>
+    <text x="25" y="415" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• stage + confirm_detention_demurrage</text>
+    <text x="35" y="428" font-family="sans-serif" font-size="8.5" fill="#94a3b8">2-Step Spoken Read-Back & Lock Guard</text>
+    <text x="25" y="444" font-family="sans-serif" font-size="9.5" fill="#fbcfe8">• generate_shareable_voice_incident_card</text>
+    <text x="25" y="465" font-family="sans-serif" font-size="10" font-weight="bold" fill="#34d399">Signed HTTP + SQLite Loopback</text>
   </g>
 
   <!-- COLUMN 4: DOWNSTREAM ACTION EXECUTION -->
@@ -206,9 +207,9 @@ const svgArchitecture = `
     <!-- Demurrage Ledger -->
     <rect x="15" y="280" width="225" height="100" rx="10" fill="#020617" stroke="#f59e0b"/>
     <text x="25" y="303" font-family="sans-serif" font-size="12" font-weight="bold" fill="#fbbf24">⏱️ Demurrage & Detention Ledger</text>
-    <text x="25" y="323" font-family="sans-serif" font-size="10" fill="#94a3b8">• Claim ID #DEM-4829 Created</text>
+    <text x="25" y="323" font-family="sans-serif" font-size="10" fill="#94a3b8">• Staged → Spoken Confirmed</text>
     <text x="25" y="339" font-family="sans-serif" font-size="10" fill="#94a3b8">• 2.0 Hours Detention @ ₹2,200/hr</text>
-    <text x="25" y="359" font-family="sans-serif" font-size="10" font-weight="bold" fill="#fbbf24">₹4,400 Demurrage Legally Billed</text>
+    <text x="25" y="359" font-family="sans-serif" font-size="10" font-weight="bold" fill="#fbbf24">₹4,400 Locked After Read-Back</text>
 
     <!-- WhatsApp Cloud API (Bonus) -->
     <rect x="15" y="395" width="225" height="90" rx="10" fill="#020617" stroke="#3b82f6"/>
@@ -263,7 +264,11 @@ console.log('Rendering 1200x640 Architecture PNG...');
 try {
   const cmd = `"${browser}" --headless --disable-gpu --window-size=1200,640 --screenshot="${pngPath}" "file:///${htmlPath.replace(/\\/g, '/')}"`;
   execSync(cmd);
-  fs.copyFileSync(pngPath, downloadsPngPath);
+  try {
+    fs.copyFileSync(pngPath, downloadsPngPath);
+  } catch (copyErr) {
+    console.warn('Skipped Downloads copy:', copyErr.message);
+  }
   console.log('Architecture PNG created successfully at:');
   console.log('1. ', pngPath);
   console.log('2. ', downloadsPngPath);

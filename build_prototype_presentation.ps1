@@ -24,14 +24,21 @@ $s1.Shapes.Item(4).TextFrame.TextRange.Font.Size = 14
 $s1.Shapes.Item(4).TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoTrue
 
 $s1.Shapes.Item(3).TextFrame.TextRange.Text = "Problem Statement : Open Innovation — Real-World Voice AI for Cold-Chain Reefer Detention Resolution"
-$s1.Shapes.Item(3).TextFrame.TextRange.Font.Size = 12
+$s1.Shapes.Item(3).TextFrame.TextRange.Font.Size = 11.5
 $s1.Shapes.Item(3).TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoFalse
+$s1.Shapes.Item(3).Top = 326
 
-$tbGit1 = $s1.Shapes.AddTextbox(1, 25.9, 362, 670, 25)
+$tbGit1 = $s1.Shapes.AddTextbox(1, 25.9, 353, 670, 20)
 $tbGit1.TextFrame.TextRange.Text = "GitHub Repository : https://github.com/swatiicfai/ChalaakSaathi-DhwaniFleet-"
-$tbGit1.TextFrame.TextRange.Font.Size = 11
+$tbGit1.TextFrame.TextRange.Font.Size = 10
 $tbGit1.TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoTrue
 $tbGit1.TextFrame.TextRange.Font.Color.RGB = 0x0284C7
+
+$tbLive1 = $s1.Shapes.AddTextbox(1, 25.9, 373, 670, 20)
+$tbLive1.TextFrame.TextRange.Text = "Live Cloud Run Prototype : https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app"
+$tbLive1.TextFrame.TextRange.Font.Size = 10
+$tbLive1.TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoTrue
+$tbLive1.TextFrame.TextRange.Font.Color.RGB = 0x059669
 
 # SLIDE 2: Prototype Overview & Judge Feedback Addressed
 $s2 = $pres.Slides.Item(2)
@@ -71,8 +78,8 @@ $s5.Shapes.Item(2).Height = 325
 
 # SLIDE 6: Live Prototype UI Dashboard
 $s6 = $pres.Slides.Item(6)
-$s6.Shapes.Item(2).TextFrame.TextRange.Text = "Live Working Prototype UI (Gemini 3.8 Live • Verified End-to-End)"
-$s6.Shapes.Item(2).TextFrame.TextRange.Font.Size = 12.5
+$s6.Shapes.Item(2).TextFrame.TextRange.Text = "Live Prototype UI (https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app)"
+$s6.Shapes.Item(2).TextFrame.TextRange.Font.Size = 11.5
 $s6.Shapes.Item(2).TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoTrue
 $s6.Shapes.Item(2).Left = 24.5
 $s6.Shapes.Item(2).Top = 55
@@ -93,8 +100,8 @@ $s7.Shapes.AddPicture($archImg, [Microsoft.Office.Core.MsoTriState]::msoFalse, [
 
 # SLIDE 8: Technology Stack & Open Source Repo
 $s8 = $pres.Slides.Item(8)
-$s8.Shapes.Item(2).TextFrame.TextRange.Text = "Technology Stack & Production Readiness`r`n`r`n• GitHub Repository: https://github.com/swatiicfai/ChalaakSaathi-DhwaniFleet-`r`n• AI Model: Google Gemini 3.8 Live API (@google/genai v1beta, BidiGenerateContent, session resumption, voice 'Puck')`r`n• Audio & Acoustic Lab: Web Audio API AudioWorklet (16kHz PCM, RMS clean/mixed SPL meter), DFT Spectral Validator (acousticValidator.js)`r`n• Backend & Persistence: Node.js 24, Express 5, WebSocket (ws), SQLite WAL Ledger (node:sqlite), Google Cloud Run Dockerfile`r`n• Live API Integrations: HMAC-SHA256 signed HTTP REST client (NIC e-Way Bill, Warehouse TMS, WhatsApp Cloud APIs)`r`n• Automated Tests: Node test runner (npm test) — 4/4 integration, acoustic & guard suites passing"
-$s8.Shapes.Item(2).TextFrame.TextRange.Font.Size = 11.2
+$s8.Shapes.Item(2).TextFrame.TextRange.Text = "Technology Stack & Production Readiness`r`n`r`n• Live Cloud Run URL: https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app (asia-south1)`r`n• GitHub Repository: https://github.com/swatiicfai/ChalaakSaathi-DhwaniFleet-`r`n• AI Model: Google Gemini 3.8 Live API (@google/genai v1beta, BidiGenerateContent, session resumption, voice 'Puck')`r`n• Audio & Acoustic Lab: Web Audio API AudioWorklet (16kHz PCM, RMS clean/mixed SPL meter), DFT Spectral Validator (acousticValidator.js)`r`n• Backend & Persistence: Node.js 24, Express 5, WebSocket (ws), SQLite WAL Ledger (node:sqlite), Google Cloud Run Dockerfile`r`n• Live API Integrations: HMAC-SHA256 signed HTTP REST client (NIC e-Way Bill, Warehouse TMS, WhatsApp Cloud APIs)`r`n• Automated Tests: Node test runner (npm test) — 4/4 integration, acoustic & guard suites passing"
+$s8.Shapes.Item(2).TextFrame.TextRange.Font.Size = 10.5
 $s8.Shapes.Item(2).Left = 24.5
 $s8.Shapes.Item(2).Top = 55
 $s8.Shapes.Item(2).Width = 670
@@ -111,7 +118,7 @@ $s9.Shapes.Item(2).Height = 320
 
 # SLIDE 10: Estimated Cost & ROI
 $s10 = $pres.Slides.Item(10)
-$s10.Shapes.Item(2).TextFrame.TextRange.Text = "Estimated Cost, Unit Economics & Measurable ROI`r`n`r`n• Cost per Interaction: ~₹0.18 ($0.0022) at scale using Gemini 3.8 Live audio tokens.`r`n• Monthly Savings per Truck: ₹18,400 saved in recovered detention claims (₹2,200/hr) and avoided idle fuel burn.`r`n• Cargo Spoilage Avoidance: 94.2% reduction in cold-chain rejections on ₹1.45 Cr high-value pharma/vaccine consignments.`r`n• Return on Investment (ROI): > 100x return relative to Cloud Run compute and Gemini Live token costs."
+$s10.Shapes.Item(2).TextFrame.TextRange.Text = "Estimated Cost, Unit Economics & Measurable ROI`r`n`r`n• Cost per Interaction: ~₹0.18 (`$0.0022) at scale using Gemini 3.8 Live audio tokens.`r`n• Monthly Savings per Truck: ₹18,400 saved in recovered detention claims (₹2,200/hr) and avoided idle fuel burn.`r`n• Cargo Spoilage Avoidance: 94.2% reduction in cold-chain rejections on ₹1.45 Cr high-value pharma/vaccine consignments.`r`n• Return on Investment (ROI): > 100x return relative to Cloud Run compute and Gemini Live token costs."
 $s10.Shapes.Item(2).TextFrame.TextRange.Font.Size = 12
 $s10.Shapes.Item(2).Left = 24.5
 $s10.Shapes.Item(2).Top = 55
@@ -129,9 +136,9 @@ $s11.Shapes.Item(2).Height = 320
 
 # SLIDE 12: Thank You Slide
 $s12 = $pres.Slides.Item(12)
-$tb12 = $s12.Shapes.AddTextbox(1, 30, 360, 660, 30)
-$tb12.TextFrame.TextRange.Text = "Team: ChalaakSaathi (Swati Gupta) • GitHub: https://github.com/swatiicfai/ChalaakSaathi-DhwaniFleet- • Gemini 3.8 Live"
-$tb12.TextFrame.TextRange.Font.Size = 10.5
+$tb12 = $s12.Shapes.AddTextbox(1, 20, 354, 680, 36)
+$tb12.TextFrame.TextRange.Text = "Team: ChalaakSaathi (Swati Gupta) • GitHub: https://github.com/swatiicfai/ChalaakSaathi-DhwaniFleet-`r`nLive Prototype: https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app"
+$tb12.TextFrame.TextRange.Font.Size = 10
 $tb12.TextFrame.TextRange.Font.Bold = [Microsoft.Office.Core.MsoTriState]::msoTrue
 $tb12.TextFrame.TextRange.Font.Color.RGB = 0x38BDF8
 $tb12.TextFrame.TextRange.ParagraphFormat.Alignment = 2

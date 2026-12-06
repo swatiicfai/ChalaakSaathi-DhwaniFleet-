@@ -24,8 +24,7 @@ Addressing every shortlist review point, our working prototype delivers:
 ---
 
 ### Field 3: Working prototype link *
-*(Deploy to Google Cloud Run using the included `Dockerfile` and paste your live `https://*.run.app` URL here)*
-- Example format: `https://chalaaksaathi-dhwanifleet-<hash>-ew.a.run.app`
+`https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app`
 
 ---
 
