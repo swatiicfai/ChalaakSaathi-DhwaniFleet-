@@ -34,7 +34,8 @@ Addressing every shortlist review point, our working prototype delivers:
 ---
 
 ### Field 5: Demo video link *
-*(Record a 2-minute walkthrough following `DEMO_WALKTHROUGH_SCRIPT.md`, upload to YouTube Unlisted or Google Drive with "Anyone with the link can view", and paste the URL here.)*
+`https://youtu.be/4tkNoxGMYic`
+*(Local recording also saved at `ChalaakSaathi_Demo_Video.mp4`)*
 
 ---
 

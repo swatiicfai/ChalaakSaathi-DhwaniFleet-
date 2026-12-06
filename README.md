@@ -2,6 +2,10 @@
 ### Real-Time Vernacular Voice AI Co-Pilot for Cold-Chain & Reefer Truck Driver Detention Resolution
 **Built with Google Gemini 3.8 Live | Hack2Skill "Build with Google Gemini" Hackathon (Prototype Stage)**
 
+- **🌐 Live Cloud Run Prototype:** https://chalaaksaathi-dhwanifleet-434835747487.asia-south1.run.app
+- **🎬 2-Minute Demo Video (with Voiceover):** https://youtu.be/4tkNoxGMYic (also included as `ChalaakSaathi_Demo_Video.mp4`)
+- **📊 Prototype Submission Deck:** `ChalaakSaathi_Prototype_Submission_Deck.pdf`
+
 [![Track](https://img.shields.io/badge/Track-Open%20Innovation%3A%20Real--World%20Voice%20AI-blue.svg)](https://hack2skill.com/event/buildwithgemini/)
 [![AI Model](https://img.shields.io/badge/Model-Gemini%203.8%20Live-cyan.svg)](https://deepmind.google/technologies/gemini/)
 [![SDK](https://img.shields.io/badge/SDK-%40google%2Fgenai%20v1beta-purple.svg)](https://github.com/googleapis/js-genai)
