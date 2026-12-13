@@ -34,7 +34,7 @@ Addressing every shortlist review point, our working prototype delivers:
 ---
 
 ### Field 5: Demo video link *
-`https://youtu.be/4tkNoxGMYic`
+`https://youtu.be/q4rz9TFQRns`
 *(Local recording also saved at `ChalaakSaathi_Demo_Video.mp4`)*
 
 ---
